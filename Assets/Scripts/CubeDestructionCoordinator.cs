@@ -7,28 +7,28 @@ public class CubeDestructionCoordinator : MonoBehaviour
 
     private const float InitialSplitChance = 2f;
     private const float InitialForceMultiplier = 0.5f;
-    private const float ClickForceMultiplier = 1f;
+    private const float ClickForceMultiplier = 0.5f;
     private const float NewCubesForceMultiplier = 1.5f;
 
-    [SerializeField] private CubeSpawner _spawner;
-    [SerializeField] private CubeExploder _exploder;
-    [SerializeField] private CubeScaleCalculator _scaleCalculator;
-    [SerializeField] private CubePositionCalculator _positionCalculator;
-    [SerializeField] private RaycastService _raycastService;
+    [SerializeField] private CubeSpawner spawner;
+    [SerializeField] private CubeExploder exploder;
+    [SerializeField] private CubeScaleCalculator scaleCalculator;
+    [SerializeField] private CubePositionCalculator positionCalculator;
+    [SerializeField] private RaycastService raycastService;
 
-    [SerializeField] private float _initialScale = 2f;
-    [SerializeField] private float _initialExplosionDelay = 0.5f;
+    [SerializeField] private float initialScale = 2f;
+    [SerializeField] private float initialExplosionDelay = 0.5f;
 
-    private Cube _initialCube;
+    private Cube initialCube;
 
     private void Awake()
     {
-        _raycastService.OnHitDetected += HandleRaycastHit;
+        raycastService.OnHitDetected += HandleRaycastHit;
     }
 
     private void OnDestroy()
     {
-        _raycastService.OnHitDetected -= HandleRaycastHit;
+        raycastService.OnHitDetected -= HandleRaycastHit;
     }
 
     private void Start()
@@ -38,24 +38,18 @@ public class CubeDestructionCoordinator : MonoBehaviour
 
     private void SpawnInitialCube()
     {
-        _initialCube = _spawner.SpawnInitial();
+        initialCube = spawner.SpawnInitial();
+        if (initialCube == null) return;
 
-        if (_initialCube == null)
-            return;
-
-        _initialCube.Initialize(InitialSplitChance, _initialScale);
-        Invoke(nameof(ExplodeInitialCube), _initialExplosionDelay);
+        spawner.InitializeCube(initialCube, InitialSplitChance, initialScale);
+        ExplodeInitialCube(initialCube);
     }
 
-    private void ExplodeInitialCube()
+    private void ExplodeInitialCube(Cube cube)
     {
-        if (_initialCube == null) return;
+        if (cube == null) return;
 
-        _exploder.ExplodeCube(
-            _initialCube,
-            _initialCube.Position + Vector3.up * 2f,
-            InitialForceMultiplier
-        );
+        exploder.ExplodeCube(cube, cube.Position + Vector3.up * 2f, InitialForceMultiplier);
     }
 
     private void HandleRaycastHit(RaycastHit hit)
@@ -68,33 +62,65 @@ public class CubeDestructionCoordinator : MonoBehaviour
 
     private void HandleCubeClick(Cube cube)
     {
-        if (Random.value > cube.SplitChance)
-        {
-            _exploder.ExplodeCube(cube, cube.Position, ClickForceMultiplier);
-            Destroy(cube.gameObject, 0.1f);
-            return;
-        }
+        exploder.ExplodeCube(cube, cube.Position, ClickForceMultiplier);
 
-        SplitCube(cube);
-        Destroy(cube.gameObject, 0.1f);
+        bool willSplit = Random.value <= cube.SplitChance;
+
+        if (willSplit)
+        {
+            SplitCube(cube);
+            Destroy(cube.gameObject, 0.1f);
+        }
+        else
+        {
+            ExplodeNearbyCubes(cube);
+            Destroy(cube.gameObject, 0.1f);
+        }
     }
 
     private void SplitCube(Cube parent)
     {
         int count = Random.Range(MinNewCubes, MaxNewCubes + 1);
-        Vector3[] positions = _positionCalculator.CalculateSplitPositions(parent.Position, count);
+        Vector3[] positions = positionCalculator.CalculateSplitPositions(parent.Position, count);
 
         Cube[] cubes = new Cube[count];
 
         for (int i = 0; i < count; i++)
         {
-            cubes[i] = _spawner.Spawn(positions[i]);
-            cubes[i].Initialize(
-                parent.SplitChance,
-                _scaleCalculator.GetNextScale(parent.Scale)
-            );
+            cubes[i] = spawner.Spawn(positions[i]);
+            spawner.InitializeCube(cubes[i], parent.SplitChance, scaleCalculator.GetNextScale(parent.Scale));
         }
 
-        _exploder.ExplodeCubes(cubes, parent.Position, NewCubesForceMultiplier);
+        exploder.ExplodeCubes(cubes, parent.Position, NewCubesForceMultiplier);
+    }
+
+    private void ExplodeNearbyCubes(Cube centerCube)
+    {
+        float baseRadius = 3f;
+        float baseForce = 5f;
+
+        Cube[] allCubes = Object.FindObjectsByType<Cube>(FindObjectsSortMode.None);
+
+        foreach (Cube other in allCubes)
+        {
+            if (other == centerCube)
+                continue;
+
+            Vector3 toOther = other.Position - centerCube.Position;
+            float distanceSqr = toOther.sqrMagnitude;
+
+            float radius = baseRadius / centerCube.Scale;
+            float radiusSqr = radius * radius;
+
+            if (distanceSqr <= radiusSqr)
+            {
+                float distanceFactor = 1f - (distanceSqr / radiusSqr);
+                float force = baseForce * distanceFactor * (1f / centerCube.Scale);
+
+                Vector3 direction = toOther.normalized;
+                direction.y += 0.5f;
+                other.ApplyForce(direction, force);
+            }
+        }
     }
 }

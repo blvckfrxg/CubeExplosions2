@@ -3,10 +3,8 @@ using UnityEngine;
 public class CubeSpawner : MonoBehaviour
 {
     private const float DefaultSpawnHeight = 5f;
-    private const float InitialSplitChance = 2f;
-    private const float InitialScale = 2f;
 
-    [SerializeField] private Cube _cubePrefab;
+    [SerializeField] private Cube cubePrefab;
 
     public Cube Spawn(Vector3 position)
     {
@@ -15,11 +13,7 @@ public class CubeSpawner : MonoBehaviour
 
     public Cube Spawn(Vector3 position, Quaternion rotation)
     {
-        if (_cubePrefab == null)
-            throw new System.InvalidOperationException("CubeSpawner: Cube prefab is not assigned!");
-
-        Cube cube = Instantiate(_cubePrefab, position, rotation);
-        cube.Initialize(InitialSplitChance, InitialScale);
+        Cube cube = Instantiate(cubePrefab, position, rotation);
         return cube;
     }
 
@@ -27,5 +21,13 @@ public class CubeSpawner : MonoBehaviour
     {
         Vector3 spawnPosition = new Vector3(0f, DefaultSpawnHeight, 0f);
         return Spawn(spawnPosition);
+    }
+
+    public void InitializeCube(Cube cube, float parentSplitChance, float scale)
+    {
+        if (cube != null)
+        {
+            cube.Initialize(parentSplitChance, scale);
+        }
     }
 }
