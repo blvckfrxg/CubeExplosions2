@@ -1,57 +1,54 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody))]
-[RequireComponent(typeof(Renderer))]
-[RequireComponent(typeof(Collider))]
+[RequireComponent(typeof(Rigidbody), typeof(Renderer))]
+
 public class Cube : MonoBehaviour
 {
-    private const float ScaleReductionFactor = 0.5f;
-    private const float SplitChanceReductionFactor = 0.5f;
-    private const float MinScale = 0.1f;
+    private readonly string _materialPropertyName = "_Color";
 
-    private Rigidbody _rigidbody;
-    private Renderer _renderer;
+    public int PartitionChance { get; private set; } = 100;
 
-    private float _splitChance;
-    private float _scale;
-    private Color _originalColor;
-
-    public float SplitChance => _splitChance;
-    public float Scale => _scale;
+    public Vector3 Size => transform.localScale;
     public Vector3 Position => transform.position;
 
-    private void Awake()
+    public void SetPartitionChance(int partitionChance)
     {
-        _rigidbody = GetComponent<Rigidbody>();
-        _renderer = GetComponent<Renderer>();
+        if (partitionChance > 0 && partitionChance <= PartitionChance)
+            PartitionChance = partitionChance;
     }
 
-    private void OnEnable()
+    public void SetColor(Color color)
     {
-        ApplyRandomColor();
+        gameObject.GetComponent<Renderer>().material.SetColor(_materialPropertyName, color);
     }
 
-    public void Initialize(float parentSplitChance, float parentScale)
+    public void SetSize(Vector3 size)
     {
-        _splitChance = parentSplitChance * SplitChanceReductionFactor;
-        _scale = Mathf.Max(parentScale * ScaleReductionFactor, MinScale);
-        transform.localScale = Vector3.one * _scale;
+        transform.localScale = size;
     }
 
-    public void ApplyForce(Vector3 direction, float force)
+    public void Destroy()
     {
-        if (_rigidbody != null)
-        {
-            _rigidbody.AddForce(direction * force, ForceMode.Impulse);
-        }
+        Destroy(gameObject);
     }
 
-    private void ApplyRandomColor()
+    public void AddExplosionForce(float explosionForce, float explosionRadius, Vector3 position)
     {
-        if (_renderer != null)
-        {
-            _originalColor = Random.ColorHSV();
-            _renderer.material.color = _originalColor;
-        }
+        gameObject.GetComponent<Rigidbody>().AddExplosionForce(explosionForce, position, explosionRadius);
+    }
+
+    public bool CanDivide()
+    {
+        int minChance = 1;
+        int maxChance = 101;
+
+        return Random.Range(minChance, maxChance) < PartitionChance;
+    }
+
+    public void Init(Vector3 size, Color color, int partitionChance)
+    {
+        SetColor(color);
+        SetSize(size);
+        SetPartitionChance(partitionChance);
     }
 }

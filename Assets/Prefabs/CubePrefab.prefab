@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 3960306891985497331}
   - component: {fileID: 763282763892829647}
   - component: {fileID: 3269096056667581671}
-  - component: {fileID: 4440767754582910992}
+  - component: {fileID: 8147912177085206406}
   m_Layer: 3
   m_Name: CubePrefab
   m_TagString: Untagged
@@ -30,7 +30,7 @@ Transform:
   m_GameObject: {fileID: 1084803265181209478}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.31181, y: -6.67, z: 0.5685}
+  m_LocalPosition: {x: -2.0692446, y: -1.12, z: 0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -141,7 +141,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &4440767754582910992
+--- !u!114 &8147912177085206406
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -152,4 +152,4 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9851ac30fa1407d42bb9f60990ae1f5b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::cube_destruction_game.Cube
+  m_EditorClassIdentifier: Assembly-CSharp::Cube

@@ -1,49 +1,72 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-public class CubeExploder : MonoBehaviour
+public class Exploder : MonoBehaviour
 {
-    [SerializeField] private float _explosionForce = 500f;
-    [SerializeField] private float _upwardsModifier = 0.5f;
-    private const float MinDistanceThresholdSqr = 0.01f;
+    [SerializeField] private CubeSpawner _cubeSpawner;
 
-    public void ExplodeCube(Cube cube, Vector3 explosionCenter, float forceMultiplier = 1f)
+    [SerializeField] private float _explosionForce = 100;
+    [SerializeField] private float _explosionRadius = 5;
+
+    private int _scalingDivisor = 2;
+    private int _partitionChanceDivisor = 2;
+
+    public void CreateSeparatingExplosion(Cube cube)
     {
-        if (cube == null) return;
+        List<Cube> cubes = _cubeSpawner.CreateRandomAmountCubes(
+            cube.Position, 
+            cube.Size / _scalingDivisor, 
+            cube.PartitionChance / _partitionChanceDivisor
+            );
 
-        Vector3 direction = CalculateExplosionDirection(cube.Position, explosionCenter);
-        float force = _explosionForce * forceMultiplier;
-
-        cube.ApplyForce(direction, force);
+        MakeCubesExplosion(cubes, cube.Position, _explosionForce, _explosionRadius);
     }
 
-    public void ExplodeCubes(Cube[] cubes, Vector3 explosionCenter, float forceMultiplier = 1f)
+    public void CreateSimpleExplosion(Cube cube)
     {
-        if (cubes == null) return;
+        float explosionRadius = CalculateCubeExplosionRadius(cube);
+        float explosionForce = CalculateCubeExplosionForce(cube);
 
-        foreach (Cube cube in cubes)
+        List<Cube> cubes = GetCubesInRadius(cube.Position, explosionRadius);
+
+        MakeCubesExplosion(cubes, cube.Position, explosionForce, explosionRadius);
+    }
+
+    private void MakeCubesExplosion(List<Cube> cubes, Vector3 position, float explosionForce, float explosionRadius)
+    {
+        foreach (var cube in cubes)
         {
-            if (cube != null)
-                ExplodeCube(cube, explosionCenter, forceMultiplier);
+            cube.AddExplosionForce(explosionForce, explosionRadius, position);
         }
     }
 
-    private Vector3 CalculateExplosionDirection(Vector3 cubePosition, Vector3 explosionCenter)
+    private List<Cube> GetCubesInRadius(Vector3 position, float radius)
     {
-        Vector3 direction = cubePosition - explosionCenter;
-        float distanceSqr = direction.sqrMagnitude;
+        Collider[] hits = Physics.OverlapSphere(position, radius);
+        List<Cube> hittedCubes = new List<Cube>();
 
-        if (distanceSqr < MinDistanceThresholdSqr)
+        foreach (Collider hit in hits)
         {
-            direction = Random.onUnitSphere;
-            direction.y = Mathf.Abs(direction.y);
-        }
-        else
-        {
-            direction = direction.normalized;
-            direction.y += _upwardsModifier;
-            direction = direction.normalized;
+            if (hit.transform.TryGetComponent(out Cube cube))
+            {
+                hittedCubes.Add(cube);
+            }
         }
 
-        return direction;
+        return hittedCubes;
+    }
+
+    private float CalculateCubeExplosionForce(Cube cube)
+    {
+        if (cube.Size.x > 0)
+            return _explosionForce / cube.Size.x;
+        else return 0;
+    }
+
+    private float CalculateCubeExplosionRadius(Cube cube)
+    {
+        if (cube.Size.x > 0)
+            return _explosionRadius / cube.Size.x;
+        else return 0;
     }
 }
